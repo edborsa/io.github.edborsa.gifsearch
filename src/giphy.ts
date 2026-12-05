@@ -12,6 +12,9 @@ const API_BASE = 'https://api.giphy.com/v1/gifs';
 /** How many GIFs one request asks for (beta keys allow up to 50). */
 export const PAGE_SIZE = 24;
 
+/** GIPHY answers 414 to a longer search query. */
+export const MAX_QUERY_LENGTH = 50;
+
 function field(value: unknown, key: string): unknown {
   return typeof value === 'object' && value !== null
     ? (value as Record<string, unknown>)[key]
@@ -54,7 +57,31 @@ export function createGiphyProvider(host: Host): Provider {
       });
       return parseGifs(await get(host, `${API_BASE}/trending?${params.toString()}`));
     },
+    async search(query: string, preferences: Preferences) {
+      const params = new URLSearchParams({
+        api_key: preferences.apiKey,
+        q: capQuery(query.trim()),
+        limit: String(PAGE_SIZE),
+        offset: '0',
+        rating: preferences.rating,
+        lang: preferences.locale,
+      });
+      return parseGifs(await get(host, `${API_BASE}/search?${params.toString()}`));
+    },
   };
+}
+
+/**
+ * Cuts a query to {@link MAX_QUERY_LENGTH} UTF-16 units, without splitting
+ * a character such as an emoji in half.
+ */
+function capQuery(query: string): string {
+  let capped = '';
+  for (const character of query) {
+    if (capped.length + character.length > MAX_QUERY_LENGTH) break;
+    capped += character;
+  }
+  return capped;
 }
 
 /** GETs a GIPHY API URL and returns the body, or rejects with a {@link ProviderError}. */

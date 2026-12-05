@@ -4,7 +4,7 @@ import { HostError } from './host/host';
 import { DEFAULT_PREFERENCES } from './preferences';
 import { ProviderError } from './provider';
 import { createFakeHost, type FakeHostOptions } from './testing/fakeHost';
-import { UNAUTHORIZED_BODY, giphyFetch } from './testing/giphyFixtures';
+import { NO_RESULTS_BODY, UNAUTHORIZED_BODY, giphyFetch } from './testing/giphyFixtures';
 
 const PREFERENCES = { ...DEFAULT_PREFERENCES, apiKey: 'test-key-123' };
 
@@ -39,6 +39,71 @@ describe('the GIPHY Provider: Trending', () => {
       originalSize: 189_440,
     });
     expect(gifs[21]?.originalSize).toBe(10_524_704);
+  });
+});
+
+describe('the GIPHY Provider: search', () => {
+  const SEARCH_URL = 'https://api.giphy.com/v1/gifs/search?api_key=test-key-123';
+
+  async function searchUrl(query: string, preferences = PREFERENCES): Promise<string | undefined> {
+    const host = createFakeHost({ fetch: giphyFetch });
+    await createGiphyProvider(host).search(query, preferences);
+    return host.fetches[0]?.url;
+  }
+
+  it('asks GIPHY for 24 matches at the preferred Rating, in the preferred language, with the key', async () => {
+    expect(await searchUrl('happy dance', { ...PREFERENCES, rating: 'g', locale: 'pt' })).toBe(
+      `${SEARCH_URL}&q=happy+dance&limit=24&offset=0&rating=g&lang=pt`,
+    );
+  });
+
+  it('maps the recorded response to 24 GIFs with Thumbnail and Original', async () => {
+    const host = createFakeHost({ fetch: giphyFetch });
+
+    const gifs = await createGiphyProvider(host).search('happy dance', PREFERENCES);
+
+    expect(gifs).toHaveLength(24);
+    expect(gifs[0]).toEqual({
+      id: 'fUQ4rhUZJYiQsas6WD',
+      title: 'Happy Sesame Street GIF by Muppet Wiki',
+      thumbnailUrl:
+        'https://media1.giphy.com/media/v1.Y2lkPWE2NjA2ZjZmODVka3F3YjM1OTdib2J5OGtsMml0ZGI3a25uMzczMDRrcjN2dTlrdyZlcD12MV9naWZzX3NlYXJjaCZjdD1n/fUQ4rhUZJYiQsas6WD/100w.gif',
+      originalUrl:
+        'https://media1.giphy.com/media/v1.Y2lkPWE2NjA2ZjZmODVka3F3YjM1OTdib2J5OGtsMml0ZGI3a25uMzczMDRrcjN2dTlrdyZlcD12MV9naWZzX3NlYXJjaCZjdD1n/fUQ4rhUZJYiQsas6WD/giphy.gif',
+      originalSize: 508_329,
+    });
+  });
+
+  it('returns no GIFs when nothing matches', async () => {
+    const host = createFakeHost({
+      fetch: () => ({ status: 200, ok: true, body: NO_RESULTS_BODY }),
+    });
+
+    expect(await createGiphyProvider(host).search('zzqxjvkwqpzzzqqxx', PREFERENCES)).toEqual([]);
+  });
+
+  it('sends the query without surrounding whitespace', async () => {
+    expect(await searchUrl('  cats \n')).toBe(
+      `${SEARCH_URL}&q=cats&limit=24&offset=0&rating=pg-13&lang=en`,
+    );
+  });
+
+  it.each([
+    ['ASCII', 'a'.repeat(60), 'a'.repeat(50)],
+    ['an emoji on the cut', `${'a'.repeat(49)}😀b`, 'a'.repeat(49)],
+    ['an emoji that fits', `${'a'.repeat(48)}😀b`, `${'a'.repeat(48)}😀`],
+  ])('cuts a query longer than GIPHY’s 50-character limit (%s)', async (_label, query, sent) => {
+    const url = new URL((await searchUrl(query)) ?? '');
+
+    expect(url.searchParams.get('q')).toBe(sent);
+  });
+
+  it('maps failures the same way as Trending', async () => {
+    const host = createFakeHost({ fetch: () => ({ status: 429, ok: false, body: '' }) });
+
+    await expect(createGiphyProvider(host).search('cats', PREFERENCES)).rejects.toMatchObject({
+      kind: 'rate-limited',
+    });
   });
 });
 

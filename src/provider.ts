@@ -44,4 +44,9 @@ export class ProviderError extends Error {
 export interface Provider {
   /** The Provider's current **Trending** GIFs, filtered by the preferred **Rating**. */
   trending(preferences: Preferences): Promise<readonly Gif[]>;
+  /**
+   * The GIFs matching `query`, filtered by the preferred **Rating** and read in the
+   * preferred locale. The Provider trims the query and cuts it to what its API accepts.
+   */
+  search(query: string, preferences: Preferences): Promise<readonly Gif[]>;
 }
