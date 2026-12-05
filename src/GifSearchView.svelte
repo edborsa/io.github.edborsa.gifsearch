@@ -33,8 +33,10 @@
 
 <div class="gif-search">
   <main class="results" aria-label="GIFs">
-    {#if search.status === 'results'}
-      <ul class="grid" aria-label="Trending GIFs">
+    {#if search.status === 'results' && search.gifs.length === 0}
+      <p class="message" role="status">No GIFs found</p>
+    {:else if search.status === 'results'}
+      <ul class="grid" aria-label={search.query ? `GIFs for “${search.query}”` : 'Trending GIFs'}>
         {#each search.gifs as gif (gif.id)}
           <GifTile {gif} loadThumbnail={(url: string) => loadThumbnail(host, url)} />
         {/each}
