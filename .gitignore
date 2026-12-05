@@ -5,3 +5,11 @@
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# Re-include docs/ (ignored by the global gitignore); holds agent docs and ADRs
+!docs/
+
+# Local secrets (GIPHY_API_KEY, KLIPY_API_KEY): never commit
+.env
+.env.*
+!.env.example
