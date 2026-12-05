@@ -8,6 +8,15 @@ import { NO_RESULTS_BODY, UNAUTHORIZED_BODY, giphyFetch } from './testing/giphyF
 
 const PREFERENCES = { ...DEFAULT_PREFERENCES, apiKey: 'test-key-123' };
 
+describe('the GIPHY Provider: attribution', () => {
+  it('credits GIPHY in the footer and needs no heading', () => {
+    const provider = createGiphyProvider(createFakeHost());
+
+    expect(provider.name).toBe('GIPHY');
+    expect(provider.attribution).toEqual({ footer: 'Powered by GIPHY', heading: undefined });
+  });
+});
+
 describe('the GIPHY Provider: Trending', () => {
   it('asks GIPHY for 24 Trending GIFs at the preferred Rating, with the key', async () => {
     const host = createFakeHost({ fetch: giphyFetch });
@@ -178,6 +187,16 @@ async function trendingFailure(fetch: FakeHostOptions['fetch']): Promise<unknown
 }
 
 describe('the GIPHY Provider: failures', () => {
+  it('reports a missing key without calling GIPHY', async () => {
+    const host = createFakeHost({ fetch: giphyFetch });
+    const provider = createGiphyProvider(host);
+    const noKey = { ...PREFERENCES, apiKey: '', klipyApiKey: 'a-klipy-key' };
+
+    await expect(provider.trending(noKey)).rejects.toMatchObject({ kind: 'missing-key' });
+    await expect(provider.search('cats', noKey)).rejects.toMatchObject({ kind: 'missing-key' });
+    expect(host.fetches).toEqual([]);
+  });
+
   it.each([
     [401, 'invalid-key'],
     [403, 'invalid-key'],

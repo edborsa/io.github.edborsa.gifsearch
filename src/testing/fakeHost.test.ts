@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HostError } from '../host/host';
+import { DEFAULT_PREFERENCES } from '../preferences';
 import { createFakeHost } from './fakeHost';
 
 const OK = { status: 200, ok: true, body: '{}' };
@@ -90,12 +91,12 @@ describe('createFakeHost', () => {
     const seen: unknown[] = [];
     const stop = host.onPreferencesChanged((preferences) => seen.push(preferences));
 
-    expect(host.getPreferences()).toEqual({ apiKey: 'k', rating: 'pg-13', locale: 'en' });
+    expect(host.getPreferences()).toEqual({ ...DEFAULT_PREFERENCES, apiKey: 'k' });
     host.changePreferences({ rating: 'g' });
     stop();
     host.changePreferences({ rating: 'r' });
 
-    expect(seen).toEqual([{ apiKey: 'k', rating: 'g', locale: 'en' }]);
+    expect(seen).toEqual([{ ...DEFAULT_PREFERENCES, apiKey: 'k', rating: 'g' }]);
     expect(host.getPreferences().rating).toBe('r');
   });
 });

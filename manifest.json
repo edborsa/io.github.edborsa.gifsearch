@@ -2,7 +2,7 @@
   "id": "io.github.edborsa.gifsearch",
   "name": "GIF Search",
   "version": "0.1.0",
-  "description": "Search GIPHY and copy animated GIFs to the clipboard as files.",
+  "description": "Search for animated GIFs and copy them to the clipboard as files.",
   "author": "Eduardo Borsa",
   "type": "extension",
   "icon": "assets/icon.png",
@@ -15,17 +15,33 @@
   "permissionArgs": { "shell:spawn": ["/usr/bin/base64"] },
   "preferences": [
     {
+      "name": "provider",
+      "type": "dropdown",
+      "title": "Provider",
+      "description": "The GIF service to search. Each one needs its own API key below.",
+      "default": "giphy",
+      "data": [
+        { "value": "giphy", "title": "GIPHY" },
+        { "value": "klipy", "title": "KLIPY" }
+      ]
+    },
+    {
       "name": "apiKey",
       "type": "password",
       "title": "GIPHY API key",
-      "description": "Create a free key at developers.giphy.com.",
-      "required": true
+      "description": "Needed when the provider is GIPHY. Create a free key at developers.giphy.com."
+    },
+    {
+      "name": "klipyApiKey",
+      "type": "password",
+      "title": "KLIPY API key",
+      "description": "Needed when the provider is KLIPY. Create a free key at partner.klipy.com."
     },
     {
       "name": "rating",
       "type": "dropdown",
       "title": "Rating",
-      "description": "The most mature content GIPHY may return.",
+      "description": "The most mature content the provider may return.",
       "default": "pg-13",
       "data": [
         { "value": "g", "title": "G" },
@@ -59,7 +75,7 @@
     {
       "id": "search",
       "name": "GIF Search",
-      "description": "Search GIPHY for a GIF and copy it.",
+      "description": "Search for a GIF and copy it.",
       "mode": "view",
       "component": "GifSearchView"
     }

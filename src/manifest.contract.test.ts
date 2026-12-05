@@ -14,16 +14,19 @@ describe('manifest.json', () => {
     expect(manifest.permissionArgs).toEqual({ 'shell:spawn': ['/usr/bin/base64'] });
   });
 
-  it('declares the API key as a required password, and rating and locale as dropdowns', () => {
-    const shape = manifest.preferences.map(({ name, type, required, default: fallback }) => ({
-      name,
-      type,
-      required,
-      default: fallback,
+  // No key is required: a required GIPHY key would block users who only use KLIPY.
+  it('declares the provider as a dropdown, one optional password key per provider, and rating and locale as dropdowns', () => {
+    const shape = manifest.preferences.map((preference) => ({
+      name: preference.name,
+      type: preference.type,
+      required: 'required' in preference ? preference.required : undefined,
+      default: preference.default,
     }));
 
     expect(shape).toEqual([
-      { name: 'apiKey', type: 'password', required: true, default: undefined },
+      { name: 'provider', type: 'dropdown', required: undefined, default: 'giphy' },
+      { name: 'apiKey', type: 'password', required: undefined, default: undefined },
+      { name: 'klipyApiKey', type: 'password', required: undefined, default: undefined },
       { name: 'rating', type: 'dropdown', required: undefined, default: 'pg-13' },
       { name: 'locale', type: 'dropdown', required: undefined, default: 'en' },
     ]);
@@ -31,6 +34,16 @@ describe('manifest.json', () => {
 
   it('accepts the Asyar SDK from 4.22 on, so both Asyar v0.1.2 (4.22) and v0.1.3 (4.23) load it', () => {
     expect(manifest.asyarSdk).toBe('^4.22.0');
+  });
+
+  it('names no Provider in the extension name or descriptions', () => {
+    const branding = [
+      manifest.name,
+      manifest.description,
+      ...manifest.commands.flatMap(({ name, description }) => [name, description]),
+    ].join(' ');
+
+    expect(branding).not.toMatch(/giphy|klipy/i);
   });
 
   it('has one searchable view command backed by a worker', () => {
