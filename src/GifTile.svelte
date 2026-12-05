@@ -4,11 +4,21 @@
 
   interface Props {
     gif: Gif;
+    /** Whether this is the selected GIF: it is highlighted and kept scrolled into view. */
+    selected: boolean;
+    /** Called when the user clicks the tile. */
+    onSelect: () => void;
     /** Resolves a **Thumbnail** URL to a displayable data URL. */
     loadThumbnail: (url: string) => Promise<string>;
   }
 
-  let { gif, loadThumbnail }: Props = $props();
+  let { gif, selected, onSelect, loadThumbnail }: Props = $props();
+
+  let tile: HTMLLIElement;
+
+  $effect(() => {
+    if (selected) tile.scrollIntoView({ block: 'nearest' });
+  });
 
   /** The loaded **Thumbnail**; until then (or if it fails) the tile shows a placeholder. */
   let thumbnail = $state<string>();
@@ -25,12 +35,21 @@
   }
 </script>
 
-<li class="tile" aria-label={gif.title} use:whenVisible={load}>
-  {#if thumbnail}
-    <img src={thumbnail} alt="" />
-  {:else}
-    <div class="placeholder"></div>
-  {/if}
+<li
+  bind:this={tile}
+  class="tile"
+  class:selected
+  aria-label={gif.title}
+  aria-current={selected ? 'true' : undefined}
+  use:whenVisible={load}
+>
+  <button type="button" aria-label={gif.title} onclick={onSelect}>
+    {#if thumbnail}
+      <img src={thumbnail} alt="" />
+    {:else}
+      <div class="placeholder"></div>
+    {/if}
+  </button>
 </li>
 
 <style>
@@ -39,6 +58,26 @@
     overflow: hidden;
     border-radius: var(--radius-md, 6px);
     background: var(--bg-secondary, rgb(128 128 128 / 15%));
+  }
+
+  .tile.selected {
+    outline: 2px solid var(--accent-primary, #0a84ff);
+    outline-offset: 2px;
+  }
+
+  button {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  button:focus-visible {
+    outline: none;
   }
 
   img,

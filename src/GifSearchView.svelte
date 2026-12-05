@@ -2,10 +2,17 @@
   import { onMount } from 'svelte';
   import GifTile from './GifTile.svelte';
   import { createGiphyProvider } from './giphy';
-  import type { Host } from './host/host';
-  import type { ProviderErrorKind } from './provider';
+  import { navigate } from './gridNavigation';
+  import type { Host, NavigationKey } from './host/host';
+  import type { Gif, ProviderErrorKind } from './provider';
   import { startSearch, type SearchState } from './searchController';
   import { loadThumbnail } from './thumbnailLoader';
+
+  /**
+   * Tiles per row. The grid's CSS uses this same number, so arrow keys move
+   * through exactly the rows the user sees. 24 results make 4 full rows.
+   */
+  const COLUMNS = 6;
 
   // Fixed texts only: nothing from a request (which carries the API key) is ever shown.
   const ERROR_MESSAGES: Record<ProviderErrorKind, string> = {
@@ -24,6 +31,23 @@
 
   let search = $state<SearchState>({ status: 'loading' });
 
+  /** The GIFs in the grid, in display order. */
+  const gifs = $derived(search.status === 'results' ? search.gifs : []);
+
+  /** Index of the selected GIF, or -1 when the grid is empty. Resets to the first GIF when the results change. */
+  let selectedIndex = $derived(gifs.length > 0 ? 0 : -1);
+
+  /** The selected GIF: the one Enter or a click copies (ticket 12.6). */
+  const selectedGif = $derived<Gif | undefined>(gifs[selectedIndex]);
+
+  function onKey(key: NavigationKey) {
+    // Enter copies the selected GIF (ticket 12.6).
+    if (key === 'Enter') return;
+    selectedIndex = navigate(selectedIndex, key, COLUMNS, gifs.length);
+  }
+
+  $effect(() => host.onKey(onKey));
+
   onMount(() => {
     startSearch(host, createGiphyProvider(host), (next) => {
       search = next;
@@ -34,9 +58,16 @@
 <div class="gif-search">
   <main class="results" aria-label="GIFs">
     {#if search.status === 'results'}
-      <ul class="grid" aria-label="Trending GIFs">
-        {#each search.gifs as gif (gif.id)}
-          <GifTile {gif} loadThumbnail={(url: string) => loadThumbnail(host, url)} />
+      <ul class="grid" aria-label="Trending GIFs" style:--columns={COLUMNS}>
+        {#each gifs as gif, index (gif.id)}
+          <GifTile
+            {gif}
+            selected={gif === selectedGif}
+            onSelect={() => {
+              selectedIndex = index;
+            }}
+            loadThumbnail={(url: string) => loadThumbnail(host, url)}
+          />
         {/each}
       </ul>
     {:else if search.status === 'error'}
@@ -63,7 +94,7 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
     gap: var(--space-2, 8px);
     margin: 0;
     padding: var(--space-3, 12px);
