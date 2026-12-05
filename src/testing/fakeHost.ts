@@ -34,6 +34,8 @@ export interface FakeHostOptions {
   readonly spawn?: (request: SpawnRequest) => MaybePromise<SpawnResult>;
   /** Answers clipboard writes. Defaults to success. */
   readonly writeClipboardFiles?: (paths: readonly string[]) => MaybePromise<void>;
+  /** Answers HUDs. Defaults to success, which also hides the launcher (as Asyar does). */
+  readonly showHud?: (message: string) => MaybePromise<void>;
 }
 
 /** A {@link Host} plus the controls and records a test needs. */
@@ -42,6 +44,7 @@ export interface FakeHost extends Host {
   readonly spawns: SpawnRequest[];
   readonly clipboardWrites: (readonly string[])[];
   readonly huds: string[];
+  /** Launcher hides: `hideLauncher()` calls plus HUDs shown (Asyar hides the launcher for a HUD). */
   readonly launcherHides: number;
   /** Simulates the user editing the search bar. */
   typeQuery(query: string): void;
@@ -72,6 +75,7 @@ export function createFakeHost(options: FakeHostOptions = {}): FakeHost {
     });
   const spawnHandler = options.spawn ?? (() => ({ exitCode: 0, stdout: [], stderr: [] }));
   const clipboardHandler = options.writeClipboardFiles ?? (() => undefined);
+  const hudHandler = options.showHud ?? (() => undefined);
 
   const host = {
     fetches: [] as FakeFetch[],
@@ -105,7 +109,9 @@ export function createFakeHost(options: FakeHostOptions = {}): FakeHost {
     onKey: (listener: (key: NavigationKey) => void) => subscribe(keyListeners, listener),
     async showHud(message: string) {
       host.huds.push(message);
-      await Promise.resolve();
+      await hudHandler(message);
+      // Asyar hides the launcher while it shows a HUD.
+      host.launcherHides += 1;
     },
     hideLauncher() {
       host.launcherHides += 1;

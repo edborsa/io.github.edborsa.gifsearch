@@ -6,13 +6,13 @@
     gif: Gif;
     /** Whether this is the selected GIF: it is highlighted and kept scrolled into view. */
     selected: boolean;
-    /** Called when the user clicks the tile. */
-    onSelect: () => void;
+    /** Called when the user clicks the tile (the view selects and copies it). */
+    onClick: () => void;
     /** Resolves a **Thumbnail** URL to a displayable data URL. */
     loadThumbnail: (url: string) => Promise<string>;
   }
 
-  let { gif, selected, onSelect, loadThumbnail }: Props = $props();
+  let { gif, selected, onClick, loadThumbnail }: Props = $props();
 
   let tile: HTMLLIElement;
 
@@ -43,7 +43,7 @@
   aria-current={selected ? 'true' : undefined}
   use:whenVisible={load}
 >
-  <button type="button" aria-label={gif.title} onclick={onSelect}>
+  <button type="button" aria-label={gif.title} onclick={onClick}>
     {#if thumbnail}
       <img src={thumbnail} alt="" />
     {:else}
