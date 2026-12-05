@@ -17,6 +17,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
+    "test:live": "vitest run --config vitest.live.config.ts",
     "validate": "asyar validate",
     "build": "asyar build",
     "deps:audit": "pnpm audit",
