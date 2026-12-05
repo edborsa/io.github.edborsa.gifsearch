@@ -1,0 +1,25 @@
+# Weekly dependency updates. Minor and patch bumps are grouped into one pull request
+# per ecosystem; major bumps come one by one. Every pull request runs the CI gates.
+version: 2
+updates:
+  - package-ecosystem: npm # covers pnpm (package.json and pnpm-lock.yaml)
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # The asyarSdk range must match what the targeted Asyar version ships (4.22).
+      # Bump it on purpose, together with manifest.json's asyarSdk.
+      - dependency-name: asyar-sdk
+        update-types: [version-update:semver-minor, version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

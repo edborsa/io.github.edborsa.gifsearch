@@ -20,6 +20,7 @@ export interface ViewKeyEvent {
 const searchListeners = new Set<(query: string) => void>();
 const keyListeners = new Set<(event: ViewKeyEvent) => void>();
 
+/** Mirrors `onSearch` from `asyar-sdk/view`: subscribes to search-bar text. Returns an unsubscribe. */
 export function onSearch(listener: (query: string) => void): () => void {
   searchListeners.add(listener);
   return () => {
@@ -27,6 +28,7 @@ export function onSearch(listener: (query: string) => void): () => void {
   };
 }
 
+/** Mirrors `onKey` from `asyar-sdk/view`: subscribes to navigation keys. Returns an unsubscribe. */
 export function onKey(listener: (event: ViewKeyEvent) => void): () => void {
   keyListeners.add(listener);
   return () => {
