@@ -2,7 +2,7 @@
   "name": "io.github.edborsa.gifsearch",
   "version": "0.1.0",
   "private": true,
-  "description": "Asyar extension: search GIPHY and copy animated GIFs to the clipboard as files.",
+  "description": "Asyar extension: search for animated GIFs and copy them to the clipboard as files.",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.23.0",

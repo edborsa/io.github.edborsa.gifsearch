@@ -1,5 +1,5 @@
 /**
- * The domain shape every **Provider** returns, independent of GIPHY.
+ * The domain shape every **Provider** returns, independent of GIPHY or KLIPY.
  * The UI and the search controller depend on this module, never on a Provider's API.
  */
 import type { Preferences } from './preferences';
@@ -19,9 +19,12 @@ export interface Gif {
 }
 
 /** Why a Provider call failed. */
-export type ProviderErrorKind = 'invalid-key' | 'rate-limited' | 'offline' | 'provider';
+export type ProviderErrorKind =
+  /** The user hasn't set this Provider's API key, so nothing was requested. */
+  'missing-key' | 'invalid-key' | 'rate-limited' | 'offline' | 'provider';
 
 const PROVIDER_ERROR_MESSAGES: Record<ProviderErrorKind, string> = {
+  'missing-key': 'The Provider has no API key.',
   'invalid-key': 'The Provider rejected the API key.',
   'rate-limited': 'The Provider is rate-limiting requests.',
   offline: 'The Provider could not be reached.',
@@ -40,8 +43,19 @@ export class ProviderError extends Error {
   }
 }
 
+/** What the view shows to credit a Provider, as its terms require. */
+export interface Attribution {
+  /** The footer text, such as "Powered by GIPHY". */
+  readonly footer: string;
+  /** A heading above the grid, for a Provider that requires one; undefined otherwise. */
+  readonly heading: string | undefined;
+}
+
 /** A source of **GIFs**. Every method rejects only with {@link ProviderError}. */
 export interface Provider {
+  /** The Provider's display name, used in messages (e.g. "GIPHY"). */
+  readonly name: string;
+  readonly attribution: Attribution;
   /** The Provider's current **Trending** GIFs, filtered by the preferred **Rating**. */
   trending(preferences: Preferences): Promise<readonly Gif[]>;
   /**

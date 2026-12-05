@@ -3,9 +3,10 @@
  *
  * API reference: https://developers.giphy.com/docs/api/endpoint
  */
-import type { Host, HttpResponse } from './host/host';
+import type { Host } from './host/host';
 import type { Preferences } from './preferences';
 import { ProviderError, type Gif, type Provider, type ProviderErrorKind } from './provider';
+import { field, getText, text, uniqueGifs } from './providerSupport';
 
 const API_BASE = 'https://api.giphy.com/v1/gifs';
 
@@ -14,16 +15,6 @@ export const PAGE_SIZE = 24;
 
 /** GIPHY answers 414 to a longer search query. */
 export const MAX_QUERY_LENGTH = 50;
-
-function field(value: unknown, key: string): unknown {
-  return typeof value === 'object' && value !== null
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
-}
-
-function text(value: unknown): string | undefined {
-  return typeof value === 'string' ? value : undefined;
-}
 
 /** Maps one GIPHY GIF object, or returns undefined if it lacks what the grid needs. */
 function toGif(item: unknown): Gif | undefined {
@@ -48,11 +39,14 @@ function toGif(item: unknown): Gif | undefined {
 /** Builds the GIPHY {@link Provider}, which reaches GIPHY only through the host. */
 export function createGiphyProvider(host: Host): Provider {
   return {
+    name: 'GIPHY',
+    // GIPHY's terms require the "Powered by GIPHY" mark.
+    attribution: { footer: 'Powered by GIPHY', heading: undefined },
     async trending(preferences: Preferences) {
       // Every request carries the Rating. GIPHY's trending endpoint takes no `lang`,
       // so the locale applies to search only.
       const params = new URLSearchParams({
-        api_key: preferences.apiKey,
+        api_key: requireKey(preferences),
         limit: String(PAGE_SIZE),
         offset: '0',
         rating: preferences.rating,
@@ -61,7 +55,7 @@ export function createGiphyProvider(host: Host): Provider {
     },
     async search(query: string, preferences: Preferences) {
       const params = new URLSearchParams({
-        api_key: preferences.apiKey,
+        api_key: requireKey(preferences),
         q: capQuery(query.trim()),
         limit: String(PAGE_SIZE),
         offset: '0',
@@ -71,6 +65,12 @@ export function createGiphyProvider(host: Host): Provider {
       return parseGifs(await get(host, `${API_BASE}/search?${params.toString()}`));
     },
   };
+}
+
+/** The GIPHY key, or a `missing-key` {@link ProviderError} before any request is made. */
+function requireKey(preferences: Preferences): string {
+  if (!preferences.apiKey) throw new ProviderError('missing-key');
+  return preferences.apiKey;
 }
 
 /**
@@ -88,13 +88,7 @@ function capQuery(query: string): string {
 
 /** GETs a GIPHY API URL and returns the body, or rejects with a {@link ProviderError}. */
 async function get(host: Host, url: string): Promise<string> {
-  let response: HttpResponse;
-  try {
-    response = await host.fetchText(url);
-  } catch {
-    // The original error is dropped on purpose: it may quote the URL, which holds the key.
-    throw new ProviderError('offline');
-  }
+  const response = await getText(host, url);
   if (!response.ok) throw new ProviderError(errorKindForStatus(response.status));
   return response.body;
 }
@@ -113,10 +107,5 @@ function parseGifs(body: string): Gif[] {
     throw new ProviderError('provider');
   }
   if (!Array.isArray(data)) throw new ProviderError('provider');
-  // Keyed by id: the grid needs every id once.
-  const gifs = new Map<string, Gif>();
-  for (const gif of data.map(toGif)) {
-    if (gif && !gifs.has(gif.id)) gifs.set(gif.id, gif);
-  }
-  return [...gifs.values()];
+  return uniqueGifs(data.map(toGif));
 }

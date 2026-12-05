@@ -9,6 +9,7 @@ import type {
 } from 'asyar-sdk/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import manifest from '../../manifest.json';
+import { DEFAULT_PREFERENCES } from '../preferences';
 import { ExtensionContext, extensionBridge, fakeSdk } from '../testing/fakeSdk';
 import { HostError } from './host';
 import { createSdkHost, startView } from './sdkView';
@@ -306,9 +307,15 @@ describe('preferences', () => {
     const context = new ExtensionContext();
     const host = createSdkHost(context);
 
-    expect(host.getPreferences()).toEqual({ apiKey: '', rating: 'pg-13', locale: 'en' });
-    context.pushPreferences({ apiKey: 'k', rating: 'g', locale: 'de' });
-    expect(host.getPreferences()).toEqual({ apiKey: 'k', rating: 'g', locale: 'de' });
+    expect(host.getPreferences()).toEqual(DEFAULT_PREFERENCES);
+    context.pushPreferences({ provider: 'klipy', klipyApiKey: 'k', rating: 'g', locale: 'de' });
+    expect(host.getPreferences()).toEqual({
+      ...DEFAULT_PREFERENCES,
+      provider: 'klipy',
+      klipyApiKey: 'k',
+      rating: 'g',
+      locale: 'de',
+    });
   });
 
   it('announces changes with the new values until unsubscribed', () => {
@@ -320,7 +327,7 @@ describe('preferences', () => {
     stop();
     context.pushPreferences({ apiKey: 'k', rating: 'g' });
 
-    expect(seen).toEqual([{ apiKey: 'k', rating: 'r', locale: 'en' }]);
+    expect(seen).toEqual([{ ...DEFAULT_PREFERENCES, apiKey: 'k', rating: 'r' }]);
   });
 });
 

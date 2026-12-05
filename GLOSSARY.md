@@ -5,7 +5,7 @@ An Asyar extension for finding an animated GIF from a **Provider** by typing a q
 ## Language
 
 **Provider**:
-The external service that hosts **GIFs** and answers searches. Currently only GIPHY.
+The external service that hosts **GIFs** and answers searches: GIPHY or KLIPY. The user picks one in the preferences, and only that one is called.
 _Avoid_: Source, backend, API
 
 **GIF**:
@@ -29,5 +29,5 @@ The **Provider**'s current list of popular **GIFs**, shown when the query is emp
 _Avoid_: Popular, featured, home
 
 **Rating**:
-The **Provider**'s content-maturity level (G, PG, PG-13, R), used to filter which **GIFs** a search returns.
+The content-maturity level (G, PG, PG-13, R), used to filter which **GIFs** a search returns. GIPHY's levels; other **Providers** map them to their own (KLIPY: high, medium, low, off).
 _Avoid_: Filter, safety level
