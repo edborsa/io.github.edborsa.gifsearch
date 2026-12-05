@@ -4,7 +4,11 @@ import { HostError } from './host/host';
 import { DEFAULT_PREFERENCES } from './preferences';
 import { ProviderError } from './provider';
 import { createFakeHost, type FakeHostOptions } from './testing/fakeHost';
-import { NO_RESULTS_BODY, UNAUTHORIZED_BODY, giphyFetch } from './testing/giphyFixtures';
+import {
+  GIPHY_NO_RESULTS_BODY,
+  GIPHY_UNAUTHORIZED_BODY,
+  giphyFetch,
+} from './testing/giphyFixtures';
 
 const PREFERENCES = { ...DEFAULT_PREFERENCES, apiKey: 'test-key-123' };
 
@@ -85,7 +89,7 @@ describe('the GIPHY Provider: search', () => {
 
   it('returns no GIFs when nothing matches', async () => {
     const host = createFakeHost({
-      fetch: () => ({ status: 200, ok: true, body: NO_RESULTS_BODY }),
+      fetch: () => ({ status: 200, ok: true, body: GIPHY_NO_RESULTS_BODY }),
     });
 
     expect(await createGiphyProvider(host).search('zzqxjvkwqpzzzqqxx', PREFERENCES)).toEqual([]);
@@ -204,7 +208,11 @@ describe('the GIPHY Provider: failures', () => {
     [404, 'provider'],
     [500, 'provider'],
   ])('maps HTTP %i to a %s error', async (status, kind) => {
-    const error = await trendingFailure(() => ({ status, ok: false, body: UNAUTHORIZED_BODY }));
+    const error = await trendingFailure(() => ({
+      status,
+      ok: false,
+      body: GIPHY_UNAUTHORIZED_BODY,
+    }));
 
     expect(error).toBeInstanceOf(ProviderError);
     expect(error).toMatchObject({ kind });
@@ -237,7 +245,7 @@ describe('the GIPHY Provider: failures', () => {
 
   it('never puts the API key in an error', async () => {
     const failures = await Promise.all([
-      trendingFailure(() => ({ status: 401, ok: false, body: UNAUTHORIZED_BODY })),
+      trendingFailure(() => ({ status: 401, ok: false, body: GIPHY_UNAUTHORIZED_BODY })),
       trendingFailure(() => ({ status: 200, ok: true, body: 'not json' })),
       trendingFailure(() => {
         throw new Error('GET https://api.giphy.com/v1/gifs/trending?api_key=test-key-123');

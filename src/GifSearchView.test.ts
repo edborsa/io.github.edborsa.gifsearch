@@ -12,7 +12,7 @@ import {
   installFakeIntersectionObserver,
   type FakeViewport,
 } from './testing/fakeIntersectionObserver';
-import { TRENDING_BODY, UNAUTHORIZED_BODY, giphyFetch } from './testing/giphyFixtures';
+import { GIPHY_TRENDING_BODY, GIPHY_UNAUTHORIZED_BODY, giphyFetch } from './testing/giphyFixtures';
 
 const API_KEY = 'test-key-123';
 
@@ -37,7 +37,7 @@ describe('GifSearchView', () => {
 
   it.each([
     ['the grid', 'list', giphyFetch],
-    ['an error', 'alert', () => ({ status: 401, ok: false, body: UNAUTHORIZED_BODY })],
+    ['an error', 'alert', () => ({ status: 401, ok: false, body: GIPHY_UNAUTHORIZED_BODY })],
   ] satisfies [string, string, FakeHostOptions['fetch']][])(
     'keeps "Powered by GIPHY" visible below %s',
     async (_label, role, fetch) => {
@@ -186,7 +186,7 @@ describe('GifSearchView Thumbnails', () => {
 
 describe('GifSearchView with a key GIPHY rejects', () => {
   it.each([401, 403])('asks the user to fix the key in preferences on HTTP %i', async (status) => {
-    renderView({ fetch: () => ({ status, ok: false, body: UNAUTHORIZED_BODY }) });
+    renderView({ fetch: () => ({ status, ok: false, body: GIPHY_UNAUTHORIZED_BODY }) });
 
     const alert = await screen.findByRole('alert');
 
@@ -199,7 +199,7 @@ describe('GifSearchView with a key GIPHY rejects', () => {
     const consoleCalls = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
       vi.spyOn(console, method),
     );
-    renderView({ fetch: () => ({ status: 401, ok: false, body: UNAUTHORIZED_BODY }) });
+    renderView({ fetch: () => ({ status: 401, ok: false, body: GIPHY_UNAUTHORIZED_BODY }) });
 
     await screen.findByRole('alert');
 
@@ -299,7 +299,7 @@ describe('GifSearchView when preferences change', () => {
       fetch: (request) =>
         request.url.includes(`api_key=${VALID_KEY}`) || !request.url.includes('api_key=')
           ? giphyFetch(request)
-          : { status: 401, ok: false, body: UNAUTHORIZED_BODY },
+          : { status: 401, ok: false, body: GIPHY_UNAUTHORIZED_BODY },
     });
     await screen.findByRole('alert');
 
@@ -353,7 +353,7 @@ describe('GifSearchView when preferences change', () => {
     });
     pending.get('g')?.({ status: 200, ok: true, body: ONE_GIF_BODY });
     await screen.findByRole('listitem', { name: 'G-rated GIF' });
-    pending.get('pg-13')?.({ status: 200, ok: true, body: TRENDING_BODY });
+    pending.get('pg-13')?.({ status: 200, ok: true, body: GIPHY_TRENDING_BODY });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     const grid = screen.getByRole('list', { name: 'Trending GIFs' });

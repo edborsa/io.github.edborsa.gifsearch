@@ -150,7 +150,7 @@ describe('GifSearchView selection', () => {
     expect(scrolling.calls()).toEqual([]);
   });
 
-  it('selects the first GIF again when new results replace the grid', async () => {
+  it('selects the first GIF again when new GIFs replace the grid', async () => {
     const { host, tiles } = await openView();
     host.pressKey('ArrowDown');
     host.pressKey('ArrowRight');
@@ -170,7 +170,7 @@ describe('GifSearchView selection', () => {
     expect(lastScrolled()).toBe(newTiles[0]);
   });
 
-  it('selects the first GIF again when search results replace the grid', async () => {
+  it('selects the first GIF again when a search’s GIFs replace the grid', async () => {
     const { host, tiles } = await openView();
     host.pressKey('ArrowDown');
     host.pressKey('ArrowRight');
@@ -185,14 +185,14 @@ describe('GifSearchView selection', () => {
     } finally {
       vi.useRealTimers();
     }
-    const results = await screen.findByRole('list', { name: 'GIFs for “happy dance”' });
-    const resultTiles = within(results).getAllByRole('listitem');
+    const searchGrid = await screen.findByRole('list', { name: 'GIFs for “happy dance”' });
+    const searchTiles = within(searchGrid).getAllByRole('listitem');
 
-    expect(resultTiles[0]?.getAttribute('aria-label')).toBe(
+    expect(searchTiles[0]?.getAttribute('aria-label')).toBe(
       'Happy Sesame Street GIF by Muppet Wiki',
     );
-    expect(selected(resultTiles)).toEqual([0]);
-    expect(lastScrolled()).toBe(resultTiles[0]);
+    expect(selected(searchTiles)).toEqual([0]);
+    expect(lastScrolled()).toBe(searchTiles[0]);
   });
 
   it('does not move the selection on Enter', async () => {

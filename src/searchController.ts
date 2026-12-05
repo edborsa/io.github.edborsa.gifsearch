@@ -17,7 +17,7 @@ export const SEARCH_DEBOUNCE_MS = 500;
 export type SearchState =
   | { readonly status: 'loading'; readonly provider: Provider }
   | {
-      readonly status: 'results';
+      readonly status: 'loaded';
       readonly provider: Provider;
       /** What the GIFs match: the trimmed search text, or '' for **Trending**. */
       readonly query: string;
@@ -52,7 +52,7 @@ export function startSearch(
     const gifs = query ? provider.search(query, preferences) : provider.trending(preferences);
     gifs.then(
       (found) => {
-        report({ status: 'results', provider, query, gifs: found });
+        report({ status: 'loaded', provider, query, gifs: found });
       },
       // A Provider rejects only with ProviderError (see the Provider interface).
       (error: unknown) => {
