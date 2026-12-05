@@ -6,6 +6,9 @@
 .beads/proxieddb/
 *.gate.lock*
 
+# Agent worktrees (Claude Code): never commit
+.claude/worktrees/
+
 # Re-include docs/ (ignored by the global gitignore); holds agent docs and ADRs
 !docs/
 
