@@ -1,0 +1,67 @@
+{
+  "id": "io.github.edborsa.gifsearch",
+  "name": "GIF Search",
+  "version": "0.1.0",
+  "description": "Search GIPHY and copy animated GIFs to the clipboard as files.",
+  "author": "Eduardo Borsa",
+  "type": "extension",
+  "icon": "assets/icon.png",
+  "category": "media",
+  "platforms": ["macos"],
+  "asyarSdk": "^4.22.0",
+  "searchable": true,
+  "background": { "main": "dist/worker.js" },
+  "permissions": ["network", "clipboard:write", "shell:spawn"],
+  "permissionArgs": { "shell:spawn": ["/usr/bin/base64"] },
+  "preferences": [
+    {
+      "name": "apiKey",
+      "type": "password",
+      "title": "GIPHY API key",
+      "description": "Create a free key at developers.giphy.com.",
+      "required": true
+    },
+    {
+      "name": "rating",
+      "type": "dropdown",
+      "title": "Rating",
+      "description": "The most mature content GIPHY may return.",
+      "default": "pg-13",
+      "data": [
+        { "value": "g", "title": "G" },
+        { "value": "pg", "title": "PG" },
+        { "value": "pg-13", "title": "PG-13" },
+        { "value": "r", "title": "R" }
+      ]
+    },
+    {
+      "name": "locale",
+      "type": "dropdown",
+      "title": "Language",
+      "description": "The language your search queries are written in.",
+      "default": "en",
+      "data": [
+        { "value": "en", "title": "English" },
+        { "value": "es", "title": "Spanish" },
+        { "value": "pt", "title": "Portuguese" },
+        { "value": "fr", "title": "French" },
+        { "value": "de", "title": "German" },
+        { "value": "it", "title": "Italian" },
+        { "value": "nl", "title": "Dutch" },
+        { "value": "ja", "title": "Japanese" },
+        { "value": "ko", "title": "Korean" },
+        { "value": "zh-CN", "title": "Chinese (Simplified)" },
+        { "value": "ru", "title": "Russian" }
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "id": "search",
+      "name": "GIF Search",
+      "description": "Search GIPHY for a GIF and copy it.",
+      "mode": "view",
+      "component": "GifSearchView"
+    }
+  ]
+}

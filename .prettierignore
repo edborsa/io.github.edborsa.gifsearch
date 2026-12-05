@@ -1,0 +1,14 @@
+dist/
+coverage/
+node_modules/
+pnpm-lock.yaml
+*.asyar
+# Generated or tool-managed (beads and agent-skill installers rewrite these)
+AGENTS.md
+CLAUDE.md
+.beads/
+.agents/
+.claude/
+.codex/
+.cursor/
+skills-lock.json

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: Quality gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6 # version comes from package.json "packageManager"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check (tsc + svelte-check)
+        run: pnpm run typecheck
+
+      - name: Lint (ESLint)
+        run: pnpm run lint
+
+      - name: Format (Prettier)
+        run: pnpm run format:check
+
+      - name: Test (vitest, 100% coverage)
+        run: pnpm run test
+
+      - name: Validate manifest (asyar validate)
+        run: pnpm run validate
+
+      - name: Build (asyar build = vite build + output checks)
+        run: pnpm run build
+
+      - name: Audit dependencies
+        run: pnpm run deps:audit
