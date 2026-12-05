@@ -9,7 +9,8 @@ import {
   type FakeHostOptions,
 } from './testing/fakeHost';
 import { installFakeIntersectionObserver } from './testing/fakeIntersectionObserver';
-import { TINY_GIF_BASE64, TRENDING_BODY, giphyFetch } from './testing/giphyFixtures';
+import { TINY_GIF_BASE64 } from './testing/fixtureFiles';
+import { GIPHY_TRENDING_BODY, giphyFetch } from './testing/giphyFixtures';
 
 const API_KEY = 'test-key-123';
 
@@ -71,7 +72,7 @@ function firstOriginal(answer: () => HttpResponse): (request: FakeFetch) => Http
 function trendingWithFirst(
   change: (gif: { id: string; images: { original: Record<string, unknown> } }) => void,
 ): (request: FakeFetch) => HttpResponse {
-  const trending = JSON.parse(TRENDING_BODY) as {
+  const trending = JSON.parse(GIPHY_TRENDING_BODY) as {
     data: { id: string; images: { original: Record<string, unknown> } }[];
   };
   change(trending.data[0] as (typeof trending.data)[0]);

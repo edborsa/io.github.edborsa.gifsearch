@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TINY_GIF_BASE64 } from './giphyFixtures';
+import { TINY_GIF_BASE64 } from './fixtureFiles';
 import {
   KLIPY_INVALID_KEY_BODY,
   KLIPY_NO_RESULTS_BODY,

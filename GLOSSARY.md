@@ -21,7 +21,7 @@ The small animated **Rendition** shown in the grid while browsing.
 _Avoid_: Preview, still
 
 **Original**:
-The full-size `.gif` **Rendition** of a **GIF**, the one that gets copied.
+The `.gif` **Rendition** of a **GIF** at the **Provider**'s highest quality, the one that gets copied.
 _Avoid_: Full, download
 
 **Trending**:

@@ -12,7 +12,7 @@ export interface Gif {
   readonly title: string;
   /** The small animated **Rendition** shown in the grid. */
   readonly thumbnailUrl: string;
-  /** The full-size `.gif` **Rendition**, the one that gets copied. */
+  /** The **Original** `.gif` **Rendition**, the one that gets copied. */
   readonly originalUrl: string;
   /** The **Original**'s size in bytes, if the Provider reported it. */
   readonly originalSize: number | undefined;
@@ -51,7 +51,7 @@ export interface Attribution {
   readonly heading: string | undefined;
 }
 
-/** A source of **GIFs**. Every method rejects only with {@link ProviderError}. */
+/** The service that hosts **GIFs** and answers searches. Every method rejects only with {@link ProviderError}. */
 export interface Provider {
   /** The Provider's display name, used in messages (e.g. "GIPHY"). */
   readonly name: string;

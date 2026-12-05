@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import GifSearchView from './GifSearchView.svelte';
 import { createFakeHost, type FakeHost, type FakeHostOptions } from './testing/fakeHost';
 import { installFakeIntersectionObserver } from './testing/fakeIntersectionObserver';
-import { NO_RESULTS_BODY, giphyFetch } from './testing/giphyFixtures';
+import { GIPHY_NO_RESULTS_BODY, giphyFetch } from './testing/giphyFixtures';
 
 const API_KEY = 'test-key-123';
 
@@ -197,7 +197,7 @@ describe('GifSearchView when nothing matches', () => {
     const host = renderView({
       fetch: (request) =>
         request.url.includes('/search?')
-          ? { status: 200, ok: true, body: NO_RESULTS_BODY }
+          ? { status: 200, ok: true, body: GIPHY_NO_RESULTS_BODY }
           : giphyFetch(request),
     });
     await screen.findByRole('list', { name: 'Trending GIFs' });
@@ -229,7 +229,7 @@ describe('GifSearchView with responses arriving out of order', () => {
   const SEARCH_URL = 'https://api.giphy.com/v1/gifs/search?q=x';
   const REQUEST = { url: SEARCH_URL, encoding: 'text', timeoutMs: undefined } as const;
 
-  it('shows the newest query’s results even when an older response arrives later', async () => {
+  it('shows the newest query’s GIFs even when an older response arrives later', async () => {
     const searches = controlledSearches();
     const host = renderView({ fetch: searches.fetch });
     host.typeQuery('cat');

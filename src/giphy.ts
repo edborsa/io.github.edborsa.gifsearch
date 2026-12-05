@@ -5,13 +5,19 @@
  */
 import type { Host } from './host/host';
 import type { Preferences } from './preferences';
-import { ProviderError, type Gif, type Provider, type ProviderErrorKind } from './provider';
-import { field, getText, text, uniqueGifs } from './providerSupport';
+import { ProviderError, type Gif, type Provider } from './provider';
+import {
+  PAGE_SIZE,
+  errorKindForStatus,
+  field,
+  getText,
+  gifTitle,
+  requireKey,
+  text,
+  uniqueGifs,
+} from './providerSupport';
 
 const API_BASE = 'https://api.giphy.com/v1/gifs';
-
-/** How many GIFs one request asks for (beta keys allow up to 50). */
-export const PAGE_SIZE = 24;
 
 /** GIPHY answers 414 to a longer search query. */
 export const MAX_QUERY_LENGTH = 50;
@@ -29,7 +35,7 @@ function toGif(item: unknown): Gif | undefined {
   const size = text(field(original, 'size')) ?? '';
   return {
     id,
-    title: text(field(item, 'title')) || 'Untitled GIF',
+    title: gifTitle(field(item, 'title')),
     thumbnailUrl,
     originalUrl,
     originalSize: /^\d+$/.test(size) ? Number(size) : undefined,
@@ -46,7 +52,7 @@ export function createGiphyProvider(host: Host): Provider {
       // Every request carries the Rating. GIPHY's trending endpoint takes no `lang`,
       // so the locale applies to search only.
       const params = new URLSearchParams({
-        api_key: requireKey(preferences),
+        api_key: requireKey(preferences.apiKey),
         limit: String(PAGE_SIZE),
         offset: '0',
         rating: preferences.rating,
@@ -55,7 +61,7 @@ export function createGiphyProvider(host: Host): Provider {
     },
     async search(query: string, preferences: Preferences) {
       const params = new URLSearchParams({
-        api_key: requireKey(preferences),
+        api_key: requireKey(preferences.apiKey),
         q: capQuery(query.trim()),
         limit: String(PAGE_SIZE),
         offset: '0',
@@ -65,12 +71,6 @@ export function createGiphyProvider(host: Host): Provider {
       return parseGifs(await get(host, `${API_BASE}/search?${params.toString()}`));
     },
   };
-}
-
-/** The GIPHY key, or a `missing-key` {@link ProviderError} before any request is made. */
-function requireKey(preferences: Preferences): string {
-  if (!preferences.apiKey) throw new ProviderError('missing-key');
-  return preferences.apiKey;
 }
 
 /**
@@ -91,12 +91,6 @@ async function get(host: Host, url: string): Promise<string> {
   const response = await getText(host, url);
   if (!response.ok) throw new ProviderError(errorKindForStatus(response.status));
   return response.body;
-}
-
-function errorKindForStatus(status: number): ProviderErrorKind {
-  if (status === 401 || status === 403) return 'invalid-key';
-  if (status === 429) return 'rate-limited';
-  return 'provider';
 }
 
 function parseGifs(body: string): Gif[] {

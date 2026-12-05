@@ -11,12 +11,18 @@
 import type { Host } from './host/host';
 import type { Locale, Preferences, Rating } from './preferences';
 import { ProviderError, type Gif, type Provider, type ProviderErrorKind } from './provider';
-import { field, getText, text, uniqueGifs } from './providerSupport';
+import {
+  PAGE_SIZE,
+  errorKindForStatus,
+  field,
+  getText,
+  gifTitle,
+  requireKey,
+  text,
+  uniqueGifs,
+} from './providerSupport';
 
 const API_BASE = 'https://api.klipy.com/api/v1';
-
-/** How many GIFs one request asks for (KLIPY's default page size). */
-export const PAGE_SIZE = 24;
 
 /**
  * KLIPY's `content_filter` for each **Rating** (docs.klipy.com/content-filtering):
@@ -72,7 +78,7 @@ async function load(
   extra: Readonly<Record<string, string>>,
   preferences: Preferences,
 ): Promise<Gif[]> {
-  if (!preferences.klipyApiKey) throw new ProviderError('missing-key');
+  const key = requireKey(preferences.klipyApiKey);
   const params = new URLSearchParams({
     ...extra,
     page: '1',
@@ -82,8 +88,10 @@ async function load(
   });
   // The key is a path segment. It never appears in an error: getText drops the
   // transport error, and every ProviderError message is fixed.
-  const key = encodeURIComponent(preferences.klipyApiKey);
-  const response = await getText(host, `${API_BASE}/${key}/gifs/${endpoint}?${params.toString()}`);
+  const response = await getText(
+    host,
+    `${API_BASE}/${encodeURIComponent(key)}/gifs/${endpoint}?${params.toString()}`,
+  );
   const body = parse(response.body);
   if (!response.ok) throw new ProviderError(errorKindFor(response.status, body));
   if (field(body, 'result') !== true) throw new ProviderError('provider');
@@ -111,9 +119,7 @@ function parse(body: string): unknown {
 function errorKindFor(status: number, body: unknown): ProviderErrorKind {
   // KLIPY answers a rejected key with 404 and {"result":false,...}.
   if (status === 404 && field(body, 'result') === false) return 'invalid-key';
-  if (status === 401 || status === 403) return 'invalid-key';
-  if (status === 429) return 'rate-limited';
-  return 'provider';
+  return errorKindForStatus(status);
 }
 
 /** The `size` of a rendition, if it is a whole number of bytes. */
@@ -124,7 +130,7 @@ function size(value: unknown): number | undefined {
 /** Maps one KLIPY GIF object, or returns undefined if it lacks what the grid needs. */
 function toGif(item: unknown): Gif | undefined {
   const files = field(item, 'file');
-  // xs: about 90 px tall, the closest to a grid tile. hd: the full-size GIF.
+  // xs: about 90 px tall, the closest to a grid tile. hd: the Original.
   const thumbnailUrl = text(field(field(field(files, 'xs'), 'gif'), 'url'));
   const original = field(field(files, 'hd'), 'gif');
   const originalUrl = text(field(original, 'url'));
@@ -132,7 +138,7 @@ function toGif(item: unknown): Gif | undefined {
   if (!id || !thumbnailUrl || !originalUrl) return undefined;
   return {
     id: `${ID_PREFIX}${id}`,
-    title: text(field(item, 'title')) || 'Untitled GIF',
+    title: gifTitle(field(item, 'title')),
     thumbnailUrl,
     originalUrl,
     originalSize: size(field(original, 'size')),

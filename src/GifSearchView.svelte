@@ -11,7 +11,7 @@
 
   /**
    * Tiles per row. The grid's CSS uses this same number, so arrow keys move
-   * through exactly the rows the user sees. 24 results make 4 full rows.
+   * through exactly the rows the user sees. 24 GIFs make 4 complete rows.
    */
   const COLUMNS = 6;
 
@@ -52,9 +52,9 @@
   const attribution = $derived(search?.provider.attribution);
 
   /** The GIFs in the grid, in display order. */
-  const gifs = $derived(search?.status === 'results' ? search.gifs : []);
+  const gifs = $derived(search?.status === 'loaded' ? search.gifs : []);
 
-  /** Index of the selected GIF, or -1 when the grid is empty. Resets to the first GIF when the results change. */
+  /** Index of the selected GIF, or -1 when the grid is empty. Resets to the first GIF when the GIFs change. */
   let selectedIndex = $derived(gifs.length > 0 ? 0 : -1);
 
   /** The selected GIF: the one Enter copies. */
@@ -67,7 +67,7 @@
   let copyFailure = $state<{ readonly failure: CopyFailure; readonly provider: string }>();
 
   async function copy(gif: Gif): Promise<void> {
-    // The GIF is in the grid, so the results (and their Provider) are known.
+    // The GIF is in the grid, so the search state (and its Provider) are known.
     const provider = (search as SearchState).provider.name;
     copying = true;
     copyFailure = undefined;
@@ -97,10 +97,10 @@
   {#if attribution?.heading}
     <h1 class="heading">{attribution.heading}</h1>
   {/if}
-  <main class="results" aria-label="GIFs">
-    {#if search?.status === 'results' && search.gifs.length === 0}
+  <main class="gifs" aria-label="GIFs">
+    {#if search?.status === 'loaded' && search.gifs.length === 0}
       <p class="message" role="status">No GIFs found</p>
-    {:else if search?.status === 'results'}
+    {:else if search?.status === 'loaded'}
       <ul
         class="grid"
         aria-label={search.query ? `GIFs for “${search.query}”` : 'Trending GIFs'}
@@ -154,7 +154,7 @@
     color: var(--text-secondary, inherit);
   }
 
-  .results {
+  .gifs {
     flex: 1;
     overflow-y: auto;
   }

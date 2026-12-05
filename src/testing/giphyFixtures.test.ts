@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { TINY_GIF_BASE64 } from './fixtureFiles';
 import {
-  NO_RESULTS_BODY,
-  SEARCH_BODY,
-  TINY_GIF_BASE64,
-  TRENDING_BODY,
+  GIPHY_NO_RESULTS_BODY,
+  GIPHY_SEARCH_BODY,
+  GIPHY_TRENDING_BODY,
   giphyFetch,
 } from './giphyFixtures';
 
@@ -12,21 +12,20 @@ function request(url: string) {
 }
 
 describe('the GIPHY fixtures', () => {
-  it('hold a real GIF89a and GIPHY responses without any API key', () => {
-    expect(TINY_GIF_BASE64).toBe('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
-    for (const body of [TRENDING_BODY, SEARCH_BODY, NO_RESULTS_BODY]) {
+  it('hold GIPHY responses without any API key', () => {
+    for (const body of [GIPHY_TRENDING_BODY, GIPHY_SEARCH_BODY, GIPHY_NO_RESULTS_BODY]) {
       expect(body).not.toContain('api_key');
     }
   });
 
   it('answer Trending and search calls and media URLs as GIPHY would', () => {
     expect(giphyFetch(request('https://api.giphy.com/v1/gifs/search?q=cats')).body).toBe(
-      SEARCH_BODY,
+      GIPHY_SEARCH_BODY,
     );
     expect(giphyFetch(request('https://api.giphy.com/v1/gifs/trending?limit=24'))).toEqual({
       status: 200,
       ok: true,
-      body: TRENDING_BODY,
+      body: GIPHY_TRENDING_BODY,
     });
     expect(giphyFetch(request('https://media2.giphy.com/media/x/100w.gif')).body).toBe(
       TINY_GIF_BASE64,

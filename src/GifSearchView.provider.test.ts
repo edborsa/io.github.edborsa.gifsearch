@@ -9,7 +9,8 @@ import {
   type FakeHostOptions,
 } from './testing/fakeHost';
 import { installFakeIntersectionObserver } from './testing/fakeIntersectionObserver';
-import { TINY_GIF_BASE64, TRENDING_BODY, giphyFetch } from './testing/giphyFixtures';
+import { TINY_GIF_BASE64 } from './testing/fixtureFiles';
+import { GIPHY_TRENDING_BODY, giphyFetch } from './testing/giphyFixtures';
 import { KLIPY_INVALID_KEY_BODY, klipyFetch } from './testing/klipyFixtures';
 
 const GIPHY_KEY = 'giphy-key-123';
@@ -226,7 +227,7 @@ describe('GifSearchView when the user switches Provider', () => {
 
     host.changePreferences({ provider: 'klipy' });
     expect(await firstTitle('Trending GIFs')).toBe(KLIPY_FIRST_TITLE);
-    answerGiphy({ status: 200, ok: true, body: TRENDING_BODY });
+    answerGiphy({ status: 200, ok: true, body: GIPHY_TRENDING_BODY });
     await vi.advanceTimersByTimeAsync(0);
 
     expect(await firstTitle('Trending GIFs')).toBe(KLIPY_FIRST_TITLE);

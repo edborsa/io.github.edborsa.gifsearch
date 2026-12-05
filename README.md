@@ -132,13 +132,13 @@ Why base64 and not something simpler, and what trusting it means, is recorded in
   attribution rules ask for "Search KLIPY" as the search bar's placeholder, which an Asyar extension
   can't set (see [Limitations](#limitations)).
 - GIPHY and KLIPY are trademarks of their owners. The extension's name and icon use neither.
-- Each Provider's results are shown on their own, in the order the Provider returns them, and are
+- Each Provider's GIFs are shown on their own, in the order the Provider returns them, and are
   never mixed with the other Provider's.
 
 ## Limitations
 
-- **10 MiB cap.** Asyar's network service refuses responses over 10 MiB, so a GIF whose full-size
-  file is larger can't be copied. The view says so; pick another GIF.
+- **10 MiB cap.** Asyar's network service refuses responses over 10 MiB, so a GIF whose Original is
+  larger can't be copied. The view says so; pick another GIF.
 - **Slow downloads time out.** Asyar gives each request about 10 seconds, so a large GIF on a slow
   connection can fail to download.
 - **Copies are temporary files.** A copied GIF is saved as `/tmp/asyar-gif-<gif-id>.gif` for GIPHY
@@ -154,7 +154,7 @@ Why base64 and not something simpler, and what trusting it means, is recorded in
 - **No first-launch key prompt.** Asyar doesn't ask for a key when you first open the extension,
   because neither key is required up front (you only need the one for your Provider). The view
   tells you which key to add.
-- **First 24 results only.** There is no scrolling to load more.
+- **First 24 GIFs only.** There is no scrolling to load more.
 - **macOS only.** The copy relies on macOS's `/usr/bin/base64`.
 
 ## Contributing
