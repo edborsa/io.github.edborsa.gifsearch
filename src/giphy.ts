@@ -46,6 +46,8 @@ function toGif(item: unknown): Gif | undefined {
 export function createGiphyProvider(host: Host): Provider {
   return {
     async trending(preferences: Preferences) {
+      // Every request carries the Rating. GIPHY's trending endpoint takes no `lang`;
+      // search requests must send `lang: preferences.locale`.
       const params = new URLSearchParams({
         api_key: preferences.apiKey,
         limit: String(PAGE_SIZE),

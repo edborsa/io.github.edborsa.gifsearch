@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { beforeEach, describe, expect, it } from 'vitest';
 import GifSearchView from './GifSearchView.svelte';
@@ -148,6 +148,26 @@ describe('GifSearchView selection', () => {
 
     expect(screen.queryByRole('listitem')).toBeNull();
     expect(scrolling.calls()).toEqual([]);
+  });
+
+  it('selects the first GIF again when new results replace the grid', async () => {
+    const { host, tiles } = await openView();
+    host.pressKey('ArrowDown');
+    host.pressKey('ArrowRight');
+    await tick();
+    expect(selected(tiles)).toEqual([7]);
+
+    // A preference change reloads Trending.
+    host.changePreferences({ rating: 'g' });
+    await waitFor(() => {
+      expect(screen.getByRole('list', { name: 'Trending GIFs' })).not.toBe(tiles[0]?.parentElement);
+    });
+    const newTiles = within(screen.getByRole('list', { name: 'Trending GIFs' })).getAllByRole(
+      'listitem',
+    );
+
+    expect(selected(newTiles)).toEqual([0]);
+    expect(lastScrolled()).toBe(newTiles[0]);
   });
 
   it('does not move the selection on Enter', async () => {
