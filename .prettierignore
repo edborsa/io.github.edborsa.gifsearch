@@ -12,3 +12,5 @@ CLAUDE.md
 .codex/
 .cursor/
 skills-lock.json
+# Recorded GIPHY responses, kept byte-for-byte as recorded
+src/testing/fixtures/
