@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "asyar_gif_search",
+  "project_id": "ed4f0186-9efb-47a1-b632-b4245c4e1949"
+}
