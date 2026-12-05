@@ -54,10 +54,17 @@ describe('createFakeHost', () => {
     });
     await expect(host.writeClipboardFiles(['/tmp/a.gif'])).resolves.toBeUndefined();
     await expect(host.showHud('Copied')).resolves.toBeUndefined();
-    host.hideLauncher();
 
     expect(host.huds).toEqual(['Copied']);
+  });
+
+  it('counts a launcher hide for every hideLauncher call and every HUD, as Asyar does', async () => {
+    const host = createFakeHost();
+
+    host.hideLauncher();
     expect(host.launcherHides).toBe(1);
+    await host.showHud('Copied');
+    expect(host.launcherHides).toBe(2);
   });
 
   it('delivers search text and keys to current subscribers only', () => {

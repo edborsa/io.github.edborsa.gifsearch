@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import GifTile from './GifTile.svelte';
+  import { copyGif, type CopyFailure } from './gifCopier';
   import { createGiphyProvider } from './giphy';
   import { navigate } from './gridNavigation';
   import type { Host, NavigationKey } from './host/host';
@@ -22,6 +23,15 @@
     provider: "Couldn't load GIFs from GIPHY. Something went wrong on GIPHY's side.",
   };
 
+  const COPY_FAILURE_MESSAGES: Record<CopyFailure, string> = {
+    'unsafe-id': "This GIF can't be copied: GIPHY sent an id that isn't a safe file name.",
+    'too-large': 'This GIF is too large to copy (over 10 MiB). Pick another one.',
+    download: "Couldn't download the GIF. You may be offline, or the download failed or timed out.",
+    'not-a-gif': "GIPHY didn't send a GIF file, so nothing was copied.",
+    write: "Couldn't save the GIF to a temporary file, so nothing was copied.",
+    clipboard: "Couldn't put the GIF on the clipboard.",
+  };
+
   interface Props {
     /** Everything the view needs from Asyar. */
     host: Host;
@@ -37,12 +47,28 @@
   /** Index of the selected GIF, or -1 when the grid is empty. Resets to the first GIF when the results change. */
   let selectedIndex = $derived(gifs.length > 0 ? 0 : -1);
 
-  /** The selected GIF: the one Enter or a click copies (ticket 12.6). */
+  /** The selected GIF: the one Enter copies. */
   const selectedGif = $derived<Gif | undefined>(gifs[selectedIndex]);
 
+  /** Whether a copy is running. Enter and clicks are ignored until it ends. */
+  let copying = $state(false);
+
+  /** Why the last copy failed, until the next one starts. */
+  let copyFailure = $state<CopyFailure>();
+
+  async function copy(gif: Gif): Promise<void> {
+    copying = true;
+    copyFailure = undefined;
+    const result = await copyGif(host, gif);
+    copying = false;
+    if (!result.ok) copyFailure = result.failure;
+  }
+
   function onKey(key: NavigationKey) {
-    // Enter copies the selected GIF (ticket 12.6).
-    if (key === 'Enter') return;
+    if (key === 'Enter') {
+      if (selectedGif && !copying) void copy(selectedGif);
+      return;
+    }
     selectedIndex = navigate(selectedIndex, key, COLUMNS, gifs.length);
   }
 
@@ -69,8 +95,10 @@
           <GifTile
             {gif}
             selected={gif === selectedGif}
-            onSelect={() => {
+            onClick={() => {
+              if (copying) return;
               selectedIndex = index;
+              void copy(gif);
             }}
             loadThumbnail={(url: string) => loadThumbnail(host, url)}
           />
@@ -80,6 +108,11 @@
       <p class="message" role="alert">{ERROR_MESSAGES[search.error]}</p>
     {/if}
   </main>
+  {#if copying}
+    <p class="copy-status" role="status">Copying…</p>
+  {:else if copyFailure}
+    <p class="copy-status" role="alert">{COPY_FAILURE_MESSAGES[copyFailure]}</p>
+  {/if}
   <footer class="attribution">Powered by GIPHY</footer>
 </div>
 
@@ -112,6 +145,14 @@
     padding: var(--space-6, 24px) var(--space-4, 16px);
     color: var(--text-secondary, inherit);
     text-align: center;
+  }
+
+  .copy-status {
+    margin: 0;
+    padding: var(--space-2, 8px) var(--space-4, 16px);
+    border-top: 1px solid var(--separator, rgb(128 128 128 / 25%));
+    font-size: var(--font-size-sm, 12px);
+    color: var(--text-secondary, inherit);
   }
 
   .attribution {
