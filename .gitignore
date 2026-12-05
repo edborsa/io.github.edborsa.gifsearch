@@ -13,6 +13,11 @@
 !docs/
 
 # Local secrets (GIPHY_API_KEY, KLIPY_API_KEY): never commit
-.env
-.env.*
+.env*
 !.env.example
+
+# Dependencies, build output, coverage reports and local `asyar pack` packages
+node_modules/
+dist/
+coverage/
+*.asyar

@@ -1,0 +1,11 @@
+# Dependency build scripts pnpm may run. esbuild needs its native binary for Vite.
+# keytar is only used by `asyar publish` (GitHub login); enable it when publishing.
+allowBuilds:
+  esbuild: true
+  keytar: false
+
+# Security fixes for transitive dependencies we can't upgrade directly.
+# tmp: reached only through asyar-sdk's CLI prompts (inquirer > external-editor),
+# which pin a vulnerable range (GHSA-52f5-9888-hmc6 and a path traversal fixed in 0.2.6).
+overrides:
+  tmp@<0.2.6: ^0.2.6
