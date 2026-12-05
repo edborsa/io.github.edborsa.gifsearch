@@ -33,6 +33,8 @@
     'too-large': () => 'This GIF is too large to copy (over 10 MiB). Pick another one.',
     download: () =>
       "Couldn't download the GIF. You may be offline, or the download failed or timed out.",
+    'download-unknown-size': () =>
+      "Couldn't download the GIF. It may be over Asyar's 10 MiB limit, or you may be offline, or the download failed or timed out.",
     'not-a-gif': (p) => `${p} didn't send a GIF file, so nothing was copied.`,
     write: () => "Couldn't save the GIF to a temporary file, so nothing was copied.",
     clipboard: () => "Couldn't put the GIF on the clipboard.",

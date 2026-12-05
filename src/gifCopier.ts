@@ -24,6 +24,11 @@ export type CopyFailure =
   | 'too-large'
   /** The download failed, timed out or got an error status. */
   | 'download'
+  /**
+   * The download failed and the Provider didn't report the **Original**'s size, so
+   * it may be over {@link MAX_ORIGINAL_BYTES}: Asyar fails such a download like any other.
+   */
+  | 'download-unknown-size'
   /** The download wasn't a GIF, so nothing was written. */
   | 'not-a-gif'
   /** base64 couldn't run, or didn't exit cleanly. */
@@ -98,7 +103,10 @@ export async function copyGif(host: Host, gif: Gif): Promise<CopyResult> {
   }
 
   const original = await download(host, gif);
-  if ('failure' in original) return failed(original.failure);
+  if ('failure' in original) {
+    const sizeUnknown = original.failure === 'download' && gif.originalSize === undefined;
+    return failed(sizeUnknown ? 'download-unknown-size' : original.failure);
+  }
 
   const path = copyPath(gif.id);
   if (!(await writeFile(host, path, original.body))) return failed('write');

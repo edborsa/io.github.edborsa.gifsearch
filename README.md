@@ -138,7 +138,9 @@ Why base64 and not something simpler, and what trusting it means, is recorded in
 ## Limitations
 
 - **10 MiB cap.** Asyar's network service refuses responses over 10 MiB, so a GIF whose Original is
-  larger can't be copied. The view says so; pick another GIF.
+  larger can't be copied. The view says so; pick another GIF. When the Provider doesn't report
+  the Original's size, the download itself fails, and the message says the GIF may be over the
+  limit.
 - **Slow downloads time out.** Asyar gives each request about 10 seconds, so a large GIF on a slow
   connection can fail to download.
 - **Copies are temporary files.** A copied GIF is saved as `/tmp/asyar-gif-<gif-id>.gif` for GIPHY

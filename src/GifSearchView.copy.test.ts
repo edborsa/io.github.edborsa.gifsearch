@@ -31,6 +31,8 @@ const MESSAGES = {
   unsafeId: "This GIF can't be copied: GIPHY sent an id that isn't a safe file name.",
   tooLarge: 'This GIF is too large to copy (over 10 MiB). Pick another one.',
   download: "Couldn't download the GIF. You may be offline, or the download failed or timed out.",
+  downloadUnknownSize:
+    "Couldn't download the GIF. It may be over Asyar's 10 MiB limit, or you may be offline, or the download failed or timed out.",
   notAGif: "GIPHY didn't send a GIF file, so nothing was copied.",
   write: "Couldn't save the GIF to a temporary file, so nothing was copied.",
   clipboard: "Couldn't put the GIF on the clipboard.",
@@ -265,6 +267,35 @@ describe('GifSearchView copy failures', () => {
     await expectFailureThenRecovery(host, tiles, message);
     expect(host.spawns).toHaveLength(1);
   });
+
+  it.each<[label: string, answer: () => HttpResponse]>([
+    [
+      'fails',
+      () => {
+        throw new HostError('network');
+      },
+    ],
+    ['gets a 404', () => ({ status: 404, ok: false, body: '' })],
+  ])(
+    'says the GIF may be over 10 MiB when the download of an Original of unknown size %s',
+    async (_label, answer) => {
+      let downloads = 0;
+      const unknownSize = trendingWithFirst((gif) => {
+        gif.images.original['size'] = undefined;
+      });
+      const { host, tiles } = await openView({
+        fetch: (request) => {
+          if (!isOriginal(request) || downloads++ > 0) return unknownSize(request);
+          return answer();
+        },
+      });
+
+      host.pressKey('Enter');
+
+      await expectFailureThenRecovery(host, tiles, MESSAGES.downloadUnknownSize);
+      expect(host.spawns).toHaveLength(1);
+    },
+  );
 
   it.each<[label: string, spawn: FakeHostOptions['spawn']]>([
     ['base64 exits non-zero', () => ({ exitCode: 1, stdout: [], stderr: ['No such file'] })],
