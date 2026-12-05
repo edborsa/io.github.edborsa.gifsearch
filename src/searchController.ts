@@ -2,9 +2,12 @@
  * The search controller: owns what the grid shows, from the moment the view opens.
  *
  * It opens on **Trending**, searches as the user types in Asyar's search bar
- * (debounced), and never lets a stale response overwrite a newer one.
+ * (debounced), loads again whenever the preferences change (so a new **Rating**,
+ * locale or API key applies without reopening the view), and never lets a stale
+ * response overwrite a newer one.
  */
 import type { Host, Unsubscribe } from './host/host';
+import type { Preferences } from './preferences';
 import type { Gif, Provider, ProviderError, ProviderErrorKind } from './provider';
 
 /** How long the search bar must stay unchanged before a search starts. */
@@ -23,50 +26,56 @@ export type SearchState =
 
 /**
  * Loads **Trending** GIFs with the current preferences, then follows the search
- * bar, and reports every state change to `onChange`, starting with `loading`.
- * Returns a function that stops following the search bar and drops a pending search.
+ * bar and the preferences, and reports every state change to `onChange`, starting
+ * with `loading`. Returns a function that stops it: no further loads start after that.
  */
 export function startSearch(
   host: Host,
   provider: Provider,
   onChange: (state: SearchState) => void,
 ): Unsubscribe {
-  /** The query the grid shows or is loading. */
+  /** The query the grid shows or is loading ('' for Trending). */
   let current = '';
-  /** Counts requests; only the latest one may report. */
-  let generation = 0;
+  // Counts loads; a response is shown only if no newer load started since its request.
+  let latest = 0;
   let pending: ReturnType<typeof setTimeout> | undefined;
 
-  function run(query: string): void {
+  function load(query: string, preferences: Preferences): void {
     current = query;
-    const request = ++generation;
+    const request = ++latest;
+    const report = (state: SearchState) => {
+      if (request === latest) onChange(state);
+    };
     onChange({ status: 'loading' });
-    const preferences = host.getPreferences();
     const gifs = query ? provider.search(query, preferences) : provider.trending(preferences);
     gifs.then(
       (found) => {
-        if (request === generation) onChange({ status: 'results', query, gifs: found });
+        report({ status: 'results', query, gifs: found });
       },
       // A Provider rejects only with ProviderError (see the Provider interface).
       (error: unknown) => {
-        if (request === generation)
-          onChange({ status: 'error', error: (error as ProviderError).kind });
+        report({ status: 'error', error: (error as ProviderError).kind });
       },
     );
   }
 
-  run('');
-  const stopListening = host.onSearch((text) => {
+  load('', host.getPreferences());
+  const stopSearch = host.onSearch((text) => {
     clearTimeout(pending);
     const query = text.trim();
     if (query === current) return;
     pending = setTimeout(() => {
-      run(query);
+      load(query, host.getPreferences());
     }, SEARCH_DEBOUNCE_MS);
+  });
+  // A new Rating, locale or key applies to whatever the grid shows: Trending or a search.
+  const stopPreferences = host.onPreferencesChanged((preferences) => {
+    load(current, preferences);
   });
 
   return () => {
-    stopListening();
+    stopSearch();
+    stopPreferences();
     clearTimeout(pending);
   };
 }

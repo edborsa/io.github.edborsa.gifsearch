@@ -150,6 +150,48 @@ describe('GifSearchView clearing the search bar', () => {
   });
 });
 
+describe('GifSearchView searching with the preferences', () => {
+  function searchParams(host: FakeHost): URLSearchParams[] {
+    return host.fetches
+      .map((request) => new URL(request.url))
+      .filter((url) => url.pathname === '/v1/gifs/search')
+      .map((url) => url.searchParams);
+  }
+
+  it('searches in the preferred language at the preferred Rating', async () => {
+    const host = renderView({ preferences: { apiKey: API_KEY, locale: 'es', rating: 'g' } });
+
+    host.typeQuery('gato');
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(searchParams(host).map((params) => [params.get('lang'), params.get('rating')])).toEqual([
+      ['es', 'g'],
+    ]);
+  });
+
+  it.each([
+    ['locale', { locale: 'pt' }, 'lang', 'pt'],
+    ['Rating', { rating: 'r' }, 'rating', 'r'],
+  ] as const)(
+    'runs the current search again when the %s changes',
+    async (_label, change, param, value) => {
+      const host = renderView();
+      host.typeQuery('happy dance');
+      await vi.advanceTimersByTimeAsync(300);
+      await screen.findByRole('list', { name: 'GIFs for “happy dance”' });
+
+      host.changePreferences(change);
+
+      await screen.findByRole('list', { name: 'GIFs for “happy dance”' });
+      expect(searchParams(host).map((params) => [params.get('q'), params.get(param)])).toEqual([
+        ['happy dance', param === 'lang' ? 'en' : 'pg-13'],
+        ['happy dance', value],
+      ]);
+      expect(screen.queryByRole('list', { name: 'Trending GIFs' })).toBeNull();
+    },
+  );
+});
+
 describe('GifSearchView when nothing matches', () => {
   it('says "No GIFs found" instead of an empty grid', async () => {
     const host = renderView({

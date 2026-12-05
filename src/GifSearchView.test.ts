@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import GifSearchView from './GifSearchView.svelte';
-import { HostError } from './host/host';
+import { HostError, type HttpResponse } from './host/host';
 import {
   createFakeHost,
   type FakeFetch,
@@ -12,7 +12,7 @@ import {
   installFakeIntersectionObserver,
   type FakeViewport,
 } from './testing/fakeIntersectionObserver';
-import { UNAUTHORIZED_BODY, giphyFetch } from './testing/giphyFixtures';
+import { TRENDING_BODY, UNAUTHORIZED_BODY, giphyFetch } from './testing/giphyFixtures';
 
 const API_KEY = 'test-key-123';
 
@@ -210,18 +210,157 @@ describe('GifSearchView with a key GIPHY rejects', () => {
 
 describe('GifSearchView when Trending fails for another reason', () => {
   it.each([
-    ['GIPHY is unreachable', () => Promise.reject(new HostError('network'))],
-    ['GIPHY rate-limits the key', () => ({ status: 429, ok: false, body: '' })],
-    ['GIPHY sends garbage', () => ({ status: 200, ok: true, body: '<html>' })],
-  ] satisfies [string, FakeHostOptions['fetch']][])(
-    'shows that GIFs could not be loaded when %s',
-    async (_label, fetch) => {
+    [
+      'GIPHY rate-limits the key',
+      () => ({ status: 429, ok: false, body: '' }),
+      'GIPHY is limiting requests right now. Try again later.',
+    ],
+    [
+      'GIPHY is unreachable',
+      () => Promise.reject(new HostError('network')),
+      "Couldn't reach GIPHY. You may be offline, or the request failed or timed out.",
+    ],
+    [
+      'the request times out',
+      () => Promise.reject(new HostError('timeout')),
+      "Couldn't reach GIPHY. You may be offline, or the request failed or timed out.",
+    ],
+    [
+      'the request fails with an untyped error that quotes the URL',
+      () => Promise.reject(new Error(`fetch_url: https://api.giphy.com/?api_key=${API_KEY}`)),
+      "Couldn't reach GIPHY. You may be offline, or the request failed or timed out.",
+    ],
+    [
+      'GIPHY sends garbage',
+      () => ({ status: 200, ok: true, body: '<html>' }),
+      "Couldn't load GIFs from GIPHY. Something went wrong on GIPHY's side.",
+    ],
+    [
+      'GIPHY answers with a server error',
+      () => ({ status: 500, ok: false, body: '' }),
+      "Couldn't load GIFs from GIPHY. Something went wrong on GIPHY's side.",
+    ],
+  ] satisfies [string, FakeHostOptions['fetch'], string][])(
+    'says so when %s',
+    async (_label, fetch, message) => {
       renderView({ fetch });
 
       const alert = await screen.findByRole('alert');
 
-      expect(alert.textContent).toContain("Couldn't load GIFs from GIPHY.");
-      expect(alert.textContent).not.toContain(API_KEY);
+      expect(alert.textContent).toBe(message);
+      expect(document.body.innerHTML).not.toContain(API_KEY);
+      expect(screen.queryByRole('list')).toBeNull();
     },
   );
+});
+
+describe('GifSearchView when preferences change', () => {
+  function apiRequests(host: FakeHost): URLSearchParams[] {
+    return host.fetches
+      .filter((request) => request.url.startsWith('https://api.giphy.com/'))
+      .map((request) => new URL(request.url).searchParams);
+  }
+
+  it('asks GIPHY for Trending at the preferred Rating', async () => {
+    const host = renderView({ preferences: { apiKey: API_KEY, rating: 'pg' } });
+
+    await screen.findByRole('list', { name: 'Trending GIFs' });
+
+    expect(apiRequests(host).map((params) => params.get('rating'))).toEqual(['pg']);
+  });
+
+  it('reloads Trending at the new Rating, without a reload of the view', async () => {
+    const host = renderView();
+    await screen.findByRole('list', { name: 'Trending GIFs' });
+
+    host.changePreferences({ rating: 'g' });
+
+    await waitFor(() => {
+      expect(apiRequests(host).map((params) => params.get('rating'))).toEqual(['pg-13', 'g']);
+    });
+    expect(await screen.findByRole('list', { name: 'Trending GIFs' })).toBeTruthy();
+  });
+
+  it('reloads when the locale changes', async () => {
+    const host = renderView();
+    await screen.findByRole('list', { name: 'Trending GIFs' });
+
+    host.changePreferences({ locale: 'es' });
+
+    await waitFor(() => {
+      expect(apiRequests(host)).toHaveLength(2);
+    });
+    expect(await screen.findByRole('list', { name: 'Trending GIFs' })).toBeTruthy();
+  });
+
+  it('loads Trending once the user fixes a rejected key in preferences', async () => {
+    const VALID_KEY = 'fixed-key-456';
+    const host = renderView({
+      fetch: (request) =>
+        request.url.includes(`api_key=${VALID_KEY}`) || !request.url.includes('api_key=')
+          ? giphyFetch(request)
+          : { status: 401, ok: false, body: UNAUTHORIZED_BODY },
+    });
+    await screen.findByRole('alert');
+
+    host.changePreferences({ apiKey: VALID_KEY });
+
+    expect(await screen.findByRole('list', { name: 'Trending GIFs' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.body.innerHTML).not.toContain(VALID_KEY);
+  });
+
+  it('stops reloading once the view has closed', async () => {
+    const host = createFakeHost({ fetch: giphyFetch, preferences: { apiKey: API_KEY } });
+    const { unmount } = render(GifSearchView, { props: { host } });
+    await screen.findByRole('list', { name: 'Trending GIFs' });
+
+    unmount();
+    host.changePreferences({ rating: 'r' });
+
+    expect(apiRequests(host)).toHaveLength(1);
+  });
+
+  it('never lets a response for the old Rating replace the one for the new Rating', async () => {
+    const ONE_GIF_BODY = JSON.stringify({
+      data: [
+        {
+          id: 'gRated',
+          title: 'G-rated GIF',
+          images: {
+            fixed_width_small: { url: 'https://media1.giphy.com/media/gRated/100w.gif' },
+            original: { url: 'https://media1.giphy.com/media/gRated/giphy.gif', size: '1' },
+          },
+        },
+      ],
+    });
+    const pending = new Map<string, (response: HttpResponse) => void>();
+    const host = renderView({
+      fetch: (request) =>
+        request.url.startsWith('https://api.giphy.com/')
+          ? new Promise((resolve) => {
+              pending.set(new URL(request.url).searchParams.get('rating') ?? '', resolve);
+            })
+          : giphyFetch(request),
+    });
+    await waitFor(() => {
+      expect(pending.has('pg-13')).toBe(true);
+    });
+
+    host.changePreferences({ rating: 'g' });
+    await waitFor(() => {
+      expect(pending.has('g')).toBe(true);
+    });
+    pending.get('g')?.({ status: 200, ok: true, body: ONE_GIF_BODY });
+    await screen.findByRole('listitem', { name: 'G-rated GIF' });
+    pending.get('pg-13')?.({ status: 200, ok: true, body: TRENDING_BODY });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const grid = screen.getByRole('list', { name: 'Trending GIFs' });
+    expect(
+      within(grid)
+        .getAllByRole('listitem')
+        .map((tile) => tile.ariaLabel),
+    ).toEqual(['G-rated GIF']);
+  });
 });

@@ -10,9 +10,9 @@
   // Fixed texts only: nothing from a request (which carries the API key) is ever shown.
   const ERROR_MESSAGES: Record<ProviderErrorKind, string> = {
     'invalid-key': "GIPHY rejected your API key. Fix it in GIF Search's extension preferences.",
-    'rate-limited': "Couldn't load GIFs from GIPHY.",
-    offline: "Couldn't load GIFs from GIPHY.",
-    provider: "Couldn't load GIFs from GIPHY.",
+    'rate-limited': 'GIPHY is limiting requests right now. Try again later.',
+    offline: "Couldn't reach GIPHY. You may be offline, or the request failed or timed out.",
+    provider: "Couldn't load GIFs from GIPHY. Something went wrong on GIPHY's side.",
   };
 
   interface Props {
