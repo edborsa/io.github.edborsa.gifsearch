@@ -11,7 +11,7 @@ import type { Preferences } from './preferences';
 import type { Gif, Provider, ProviderError, ProviderErrorKind } from './provider';
 
 /** How long the search bar must stay unchanged before a search starts. */
-export const SEARCH_DEBOUNCE_MS = 300;
+export const SEARCH_DEBOUNCE_MS = 500;
 
 /** What the grid shows. */
 export type SearchState =
