@@ -181,7 +181,7 @@ describe('GifSearchView selection', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       host.typeQuery('happy dance');
-      await vi.advanceTimersByTimeAsync(300);
+      await vi.advanceTimersByTimeAsync(500);
     } finally {
       vi.useRealTimers();
     }

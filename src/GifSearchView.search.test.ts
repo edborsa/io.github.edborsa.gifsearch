@@ -45,7 +45,7 @@ describe('GifSearchView search as you type', () => {
 
     for (const query of ['h', 'ha', 'happy', 'happy d', 'happy dance']) {
       host.typeQuery(query);
-      await vi.advanceTimersByTimeAsync(299);
+      await vi.advanceTimersByTimeAsync(499);
     }
     expect(searchedQueries(host)).toEqual([]);
 
@@ -62,10 +62,10 @@ describe('GifSearchView search as you type', () => {
     const host = renderView();
 
     host.typeQuery('cat');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
     host.typeQuery('cats');
     host.typeQuery('cats d');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
 
     expect(searchedQueries(host)).toEqual(['cat', 'cats d']);
   });
@@ -74,10 +74,10 @@ describe('GifSearchView search as you type', () => {
     const host = renderView();
 
     host.typeQuery('cats');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
     host.typeQuery('cats ');
     host.typeQuery(' cats');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
 
     expect(searchedQueries(host)).toEqual(['cats']);
   });
@@ -86,11 +86,11 @@ describe('GifSearchView search as you type', () => {
     const host = renderView();
 
     host.typeQuery('cats');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
     host.typeQuery('cats!');
     await vi.advanceTimersByTimeAsync(100);
     host.typeQuery('cats');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
 
     expect(searchedQueries(host)).toEqual(['cats']);
   });
@@ -102,7 +102,7 @@ describe('GifSearchView search as you type', () => {
 
     unmount();
     host.typeQuery('dogs');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
 
     expect(searchedQueries(host)).toEqual([]);
   });
@@ -116,11 +116,11 @@ describe('GifSearchView clearing the search bar', () => {
   it('goes back to Trending when the query is cleared', async () => {
     const host = renderView();
     host.typeQuery('happy dance');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
     await screen.findByRole('list', { name: 'GIFs for “happy dance”' });
 
     host.typeQuery('');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
 
     const titles = await shownTitles('Trending GIFs');
     expect(titles[0]).toBe('Miss U Sailor Moon GIF');
@@ -130,10 +130,10 @@ describe('GifSearchView clearing the search bar', () => {
   it('treats a query of only spaces as cleared', async () => {
     const host = renderView();
     host.typeQuery('cats');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
 
     host.typeQuery('   ');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
 
     await screen.findByRole('list', { name: 'Trending GIFs' });
     expect(searchedQueries(host)).toEqual(['cats']);
@@ -144,7 +144,7 @@ describe('GifSearchView clearing the search bar', () => {
     await screen.findByRole('list', { name: 'Trending GIFs' });
 
     host.typeQuery('');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
 
     expect(trendingRequests(host)).toBe(1);
   });
@@ -162,7 +162,7 @@ describe('GifSearchView searching with the preferences', () => {
     const host = renderView({ preferences: { apiKey: API_KEY, locale: 'es', rating: 'g' } });
 
     host.typeQuery('gato');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
 
     expect(searchParams(host).map((params) => [params.get('lang'), params.get('rating')])).toEqual([
       ['es', 'g'],
@@ -177,7 +177,7 @@ describe('GifSearchView searching with the preferences', () => {
     async (_label, change, param, value) => {
       const host = renderView();
       host.typeQuery('happy dance');
-      await vi.advanceTimersByTimeAsync(300);
+      await vi.advanceTimersByTimeAsync(500);
       await screen.findByRole('list', { name: 'GIFs for “happy dance”' });
 
       host.changePreferences(change);
@@ -203,7 +203,7 @@ describe('GifSearchView when nothing matches', () => {
     await screen.findByRole('list', { name: 'Trending GIFs' });
 
     host.typeQuery('zzqxjvkwqpzzzqqxx');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
 
     const status = await screen.findByRole('status');
     expect(status.textContent).toBe('No GIFs found');
@@ -233,9 +233,9 @@ describe('GifSearchView with responses arriving out of order', () => {
     const searches = controlledSearches();
     const host = renderView({ fetch: searches.fetch });
     host.typeQuery('cat');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
     host.typeQuery('dog');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
 
     searches.answer('dog');
     await screen.findByRole('list', { name: 'GIFs for “dog”' });
@@ -250,9 +250,9 @@ describe('GifSearchView with responses arriving out of order', () => {
     const searches = controlledSearches();
     const host = renderView({ fetch: searches.fetch });
     host.typeQuery('cat');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
     host.typeQuery('');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
     await screen.findByRole('list', { name: 'Trending GIFs' });
 
     searches.answer('cat');
@@ -265,9 +265,9 @@ describe('GifSearchView with responses arriving out of order', () => {
     const searches = controlledSearches();
     const host = renderView({ fetch: searches.fetch });
     host.typeQuery('cat');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
     host.typeQuery('dog');
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(500);
 
     searches.answer('dog');
     await screen.findByRole('list', { name: 'GIFs for “dog”' });
